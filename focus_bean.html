@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Focus Bean - Simple Timer</title>
+    <title>Focus Bean - Fixed Buttons</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -15,7 +15,6 @@
             font-size: 50px;
             margin: 20px;
         }
-        /* Simple knitting animation */
         @keyframes knit {
             0% { content: "🫘"; }
             50% { content: "🧶"; }
@@ -26,7 +25,7 @@
             animation: knit 1s infinite;
         }
         .sad::after { content: "😣"; }
-        .happy::after { content: "🎉 інстру
+        .happy::after { content: "🎉"; }
         #timer {
             font-size: 36px;
             margin: 10px;
@@ -59,9 +58,11 @@
             background-color: #4CAF50;
             color: white;
             border: none;
+            cursor: pointer;
         }
         button:disabled {
             background-color: #ccc;
+            cursor: not-allowed;
         }
         #shop {
             display: none;
@@ -73,7 +74,6 @@
             padding: 15px;
             border-radius: 10px;
             box-shadow: 0 0 5px rgba(0,0,0,0.3);
-            z-index: 10;
         }
     </style>
 </head>
@@ -89,37 +89,43 @@
     <div id="socks">Socks: 0</div>
     <input type="number" id="duration" min="5" max="120" value="25" placeholder="Minutes (5-120)">
     <br>
-    <button id="startBtn" onclick="startTimer()">Start Focus!</button>
-    <button id="stopBtn" onclick="stopTimer()" disabled>Stop</button>
-    <button id="shopBtn" onclick="toggleShop()">Shop</button>
+    <button id="startBtn" onclick="startTimer()" ontouchstart="startTimer()">Start Focus!</button>
+    <button id="stopBtn" onclick="stopTimer()" ontouchstart="stopTimer()" disabled>Stop</button>
+    <button id="shopBtn" onclick="toggleShop()" ontouchstart="toggleShop()">Shop</button>
     <div id="shop">
         <h3>Bean's Shop</h3>
         <p>Socks: <span id="shopSocks">0</span></p>
-        <button onclick="buyDecor('scarf', 2)">Buy Scarf (2 socks)</button>
-        <button onclick="buyDecor('lamp', 3)">Buy Lamp (3 socks)</button>
-        <button onclick="buyDecor('plant', 4)">Buy Plant (4 socks)</button>
-        <button onclick="toggleShop()">Close Shop</button>
+        <button id="buyScarfBtn" onclick="buyDecor('scarf', 2)" ontouchstart="buyDecor('scarf', 2)">Buy Scarf (2 socks)</button>
+        <button id="buyLampBtn" onclick="buyDecor('lamp', 3)" ontouchstart="buyDecor('lamp', 3)">Buy Lamp (3 socks)</button>
+        <button id="buyPlantBtn" onclick="buyDecor('plant', 4)" ontouchstart="buyDecor('plant', 4)">Buy Plant (4 socks)</button>
+        <button id="closeShopBtn" onclick="toggleShop()" ontouchstart="toggleShop()">Close Shop</button>
     </div>
 
     <script>
         let timeLeft = 25 * 60;
         let timerRunning = false;
-        let socks = parseInt(localStorage.getItem("socks")) || 0;
-        let decor = JSON.parse(localStorage.getItem("decor")) || {
-            scarf: false,
-            lamp: false,
-            plant: false
-        };
+        let socks = 0;
+        let decor = { scarf: false, lamp: false, plant: false };
         let timerId;
 
-        // Load saved decor and socks
+        // Load saved data with fallback
+        try {
+            socks = parseInt(localStorage.getItem("socks")) || 0;
+            decor = JSON.parse(localStorage.getItem("decor")) || { scarf: false, lamp: false, plant: false };
+        } catch (e) {
+            console.log("Error loading localStorage:", e);
+            alert("Unable to load saved data. Starting fresh.");
+        }
+
+        // Initialize UI
         for (let item in decor) {
             if (decor[item]) document.getElementById(item).style.display = "block";
         }
-        document.getElementById("socks").innerText = `Socks: ${socks}`;
+        document.getElementById("socks").innerText = "Socks: " + socks;
         document.getElementById("shopSocks").innerText = socks;
 
         function startTimer() {
+            console.log("Start button clicked");
             const duration = parseInt(document.getElementById("duration").value);
             if (isNaN(duration) || duration < 5 || duration > 120) {
                 alert("Please enter a duration between 5 and 120 minutes.");
@@ -132,13 +138,17 @@
                 document.getElementById("stopBtn").disabled = false;
                 document.getElementById("shopBtn").disabled = true;
                 document.getElementById("bean").className = "knitting";
-                timerId = setInterval(() => {
+                timerId = setInterval(function() {
                     if (timeLeft <= 0) {
                         clearInterval(timerId);
                         timerRunning = false;
                         socks += 1;
-                        localStorage.setItem("socks", socks);
-                        document.getElementById("socks").innerText = `Socks: ${socks}`;
+                        try {
+                            localStorage.setItem("socks", socks);
+                        } catch (e) {
+                            console.log("Error saving socks:", e);
+                        }
+                        document.getElementById("socks").innerText = "Socks: " + socks;
                         document.getElementById("shopSocks").innerText = socks;
                         document.getElementById("bean").className = "happy";
                         alert("Great job! You earned 1 sock!");
@@ -146,7 +156,7 @@
                     } else {
                         let mins = Math.floor(timeLeft / 60);
                         let secs = timeLeft % 60;
-                        document.getElementById("timer").innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                        document.getElementById("timer").innerText = (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs);
                         timeLeft--;
                     }
                 }, 1000);
@@ -154,6 +164,7 @@
         }
 
         function stopTimer() {
+            console.log("Stop button clicked");
             if (timerRunning) {
                 clearInterval(timerId);
                 timerRunning = false;
@@ -164,8 +175,9 @@
         }
 
         function resetTimer() {
+            console.log("Resetting timer");
             timeLeft = parseInt(document.getElementById("duration").value) * 60 || 25 * 60;
-            document.getElementById("timer").innerText = `${Math.floor(timeLeft / 60)}:00`;
+            document.getElementById("timer").innerText = Math.floor(timeLeft / 60) + ":00";
             document.getElementById("startBtn").disabled = false;
             document.getElementById("stopBtn").disabled = true;
             document.getElementById("shopBtn").disabled = false;
@@ -173,22 +185,28 @@
         }
 
         function toggleShop() {
+            console.log("Shop button clicked");
             const shop = document.getElementById("shop");
             shop.style.display = shop.style.display === "block" ? "none" : "block";
         }
 
         function buyDecor(item, cost) {
+            console.log("Buy decor clicked: " + item);
             if (socks >= cost && !decor[item]) {
                 socks -= cost;
                 decor[item] = true;
-                localStorage.setItem("socks", socks);
-                localStorage.setItem("decor", JSON.stringify(decor));
-                document.getElementById("socks").innerText = `Socks: ${socks}`;
+                try {
+                    localStorage.setItem("socks", socks);
+                    localStorage.setItem("decor", JSON.stringify(decor));
+                } catch (e) {
+                    console.log("Error saving decor:", e);
+                }
+                document.getElementById("socks").innerText = "Socks: " + socks;
                 document.getElementById("shopSocks").innerText = socks;
                 document.getElementById(item).style.display = "block";
-                alert(`Bought ${item}! Your room looks cozier!`);
+                alert("Bought " + item + "! Your room looks cozier!");
             } else if (decor[item]) {
-                alert(`You already own the ${item}!`);
+                alert("You already own the " + item + "!");
             } else {
                 alert("Not enough socks!");
             }
