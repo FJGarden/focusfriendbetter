@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Bean - iPhone</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+        #bean { font-size: 50px; }
+        #timer { font-size: 40px; margin: 20px; }
+        #socks { font-size: 20px; }
+        button { padding: 10px 20px; font-size: 18px; margin: 10px; }
+    </style>
+</head>
+<body>
+    <div id="bean">🫘 Bean is knitting...</div>
+    <div id="timer">25:00</div>
+    <div id="socks">Socks: 0</div>
+    <button onclick="startTimer()">Start Focus!</button>
+    <button onclick="stopTimer()" id="stopBtn" disabled>Stop</button>
+    <button onclick="openShop()">Shop</button>
+
+    <script>
+        let timeLeft = 25 * 60;
+        let timerRunning = false;
+        let socks = 0;
+        let timerId;
+
+        function startTimer() {
+            if (!timerRunning) {
+                timerRunning = true;
+                document.getElementById("startBtn").disabled = true;
+                document.getElementById("stopBtn").disabled = false;
+                timerId = setInterval(() => {
+                    if (timeLeft <= 0) {
+                        clearInterval(timerId);
+                        timerRunning = false;
+                        socks += 1;
+                        document.getElementById("bean").innerText = "🫘 Yay! Sock complete! 🎉";
+                        document.getElementById("socks").innerText = `Socks: ${socks}`;
+                        alert("Great job! Use socks to decorate.");
+                        resetTimer();
+                    } else {
+                        let mins = Math.floor(timeLeft / 60);
+                        let secs = timeLeft % 60;
+                        document.getElementById("timer").innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                        timeLeft--;
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            if (timerRunning) {
+                clearInterval(timerId);
+                timerRunning = false;
+                document.getElementById("bean").innerText = "🫘 Sad Bean... Try again!";
+                alert("Interrupted! No socks earned.");
+                resetTimer();
+            }
+        }
+
+        function resetTimer() {
+            timeLeft = 25 * 60;
+            document.getElementById("timer").innerText = "25:00";
+            document.getElementById("startBtn").disabled = false;
+            document.getElementById("stopBtn").disabled = true;
+        }
+
+        function openShop() {
+            alert(`Buy decor with ${socks} socks! (Add images here)`);
+        }
+    </script>
+</body>
+</html>
